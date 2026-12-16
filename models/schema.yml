@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stg_claims
+    description: One row per claim, latest loaded version.
+    columns:
+      - name: claim_id
+        data_tests: [unique, not_null]
+
+  - name: dim_member
+    description: Member dimension (synthetic).
+    columns:
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: plan_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["COMMERCIAL", "MEDICARE", "MEDICAID"]
+
+  - name: dim_provider
+    columns:
+      - name: provider_id
+        data_tests: [unique, not_null]
+
+  - name: fct_claims
+    description: Claim fact table, built incrementally on loaded_at.
+    columns:
+      - name: claim_id
+        data_tests: [unique, not_null]
+      - name: member_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_id
+      - name: provider_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_provider')
+                field: provider_id
+      - name: claim_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PAID", "DENIED", "PENDING"]
+
+  - name: agg_monthly_paid_by_specialty
+    description: Monthly billed, paid and denial rate by specialty and plan.
